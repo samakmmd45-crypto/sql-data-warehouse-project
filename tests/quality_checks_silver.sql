@@ -16,7 +16,7 @@ SELECT *
 FROM silver.crm_cust_info
 WHERE DATALENGTH(cst_key) <> DATALENGTH(TRIM(cst_key))
    OR DATALENGTH(cst_firstname) <> DATALENGTH(TRIM(cst_firstname))
-   OR DATALENGTH(cst_lasttname) <> DATALENGTH(TRIM(cst_lasttname));
+   OR DATALENGTH(cst_lastname) <> DATALENGTH(TRIM(cst_lastname));
 
 -- Review values
 SELECT DISTINCT cst_marital_status FROM silver.crm_cust_info;
@@ -81,3 +81,4 @@ WHERE DATALENGTH(CAT) <> DATALENGTH(TRIM(CAT))
 
 -- Review values
 SELECT DISTINCT CAT, SUBCAT, MAINTENANCE FROM silver.erp_PX_CAT_G1V2;
+
