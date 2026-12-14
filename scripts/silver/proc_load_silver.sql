@@ -1,3 +1,19 @@
+/*
+===============================================================================
+Stored Procedure: silver.load_silver (Bronze -> Silver)
+===============================================================================
+Purpose:
+    Cleans, standardizes and deduplicates bronze data. The whole load runs in
+    one transaction, so a failure leaves the previous data in place.
+
+Usage:
+    EXEC silver.load_silver;
+===============================================================================
+*/
+
+USE datawarehouse;
+GO
+
 CREATE OR ALTER PROCEDURE silver.load_silver AS
 BEGIN
     SET NOCOUNT ON;
@@ -10,13 +26,13 @@ BEGIN
         -- 1) Customers: remove duplicates, trim, decode values
         TRUNCATE TABLE silver.crm_cust_info;
         INSERT INTO silver.crm_cust_info
-            (cst_id, cst_key, cst_firstname, cst_lasttname,
+            (cst_id, cst_key, cst_firstname, cst_lastname,
              cst_marital_status, cst_gndr, cst_create_date)
         SELECT
             cst_id,
             cst_key,
             TRIM(cst_firstname),
-            TRIM(cst_lasttname),
+            TRIM(cst_lastname),
             CASE UPPER(TRIM(cst_marital_status))
                 WHEN 'S' THEN 'Single'
                 WHEN 'M' THEN 'Married'
@@ -28,6 +44,7 @@ BEGIN
                 ELSE 'n/a'
             END,
             cst_create_date
+        -- A customer can appear more than once: keep the latest record
         FROM (
             SELECT *,
                    ROW_NUMBER() OVER (PARTITION BY cst_id
@@ -44,6 +61,7 @@ BEGIN
              prd_line, prd_start_dt, prd_end_dt)
         SELECT
             prd_id,
+            -- First 5 characters are the category id, in the ERP format (_)
             REPLACE(SUBSTRING(prd_key, 1, 5), '-', '_'),
             SUBSTRING(prd_key, 7, LEN(prd_key)),
             prd_nm,
@@ -56,6 +74,7 @@ BEGIN
                 ELSE 'n/a'
             END,
             prd_start_dt,
+            -- A version ends the day before the next one starts (NULL = current)
             DATEADD(DAY, -1,
                 LEAD(prd_start_dt) OVER (PARTITION BY prd_key
                                          ORDER BY prd_start_dt))
@@ -76,8 +95,10 @@ BEGIN
                  THEN TRY_CONVERT(DATE, CONVERT(CHAR(8), sls_ship_dt), 112) END,
             CASE WHEN LEN(sls_due_dt) = 8
                  THEN TRY_CONVERT(DATE, CONVERT(CHAR(8), sls_due_dt), 112) END,
+            -- Recalculate sales when it is missing, not positive, or disagrees
+            -- with a usable price (a zero price must not wipe a valid total)
             CASE WHEN sls_sales IS NULL OR sls_sales <= 0
-                   OR sls_sales <> sls_quantity * ABS(sls_price)
+                   OR sls_sales <> sls_quantity * NULLIF(ABS(sls_price), 0)
                  THEN sls_quantity * NULLIF(ABS(sls_price), 0)
                  ELSE sls_sales
             END,
@@ -86,7 +107,7 @@ BEGIN
                      ABS(sls_sales) / NULLIF(sls_quantity, 0))
         FROM bronze.crm_sales_details;
 
-        -- 4) ERP customers
+        -- 4) ERP customers: match CRM keys, reject future birthdates
         TRUNCATE TABLE silver.erp_cust_AZ12;
         INSERT INTO silver.erp_cust_AZ12 (CID, BDATE, GEN)
         SELECT
@@ -100,7 +121,7 @@ BEGIN
             END
         FROM bronze.erp_cust_AZ12;
 
-        -- 5) ERP locations
+        -- 5) ERP locations: CHAR(13) removes the Windows line ending left by BULK INSERT
         TRUNCATE TABLE silver.erp_loc_A101;
         INSERT INTO silver.erp_loc_A101 (CID, CNTRY)
         SELECT
