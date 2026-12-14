@@ -1,50 +1,93 @@
 
-create table bronze.crm_cust_info(
-cst_id  int,
-cst_key nvarchar(50),
-cst_firstname nvarchar(50),
-cst_lasttname nvarchar(50),
-cst_marital_status nvarchar(50),
-cst_gndr   nvarchar(50),
-cst_create_date  date
-);
+/*
+===============================================================================
+DDL Script: Create Bronze Tables
+===============================================================================
+Purpose:
+    Creates the raw landing tables. Columns mirror the source CSV files, with
+    no transformations, so the original data can always be traced back.
 
-create table bronze.crm_prd_info(
-prd_id  int,
-prd_key nvarchar(50),
-prd_nm  nvarchar(50),
-prd_cost int,
-prd_line nvarchar(50),
-prd_start_dt date,
-prd_end_dt  date
-);
+Usage:
+    Run after scripts/init_database.sql.
 
-create table bronze.crm_sales_details(
-sls_ord_num  nvarchar(50),
-sls_prd_key  nvarchar(50),
-sls_cust_id  int,	
-sls_order_dt int,
-sls_ship_dt  int,
-sls_due_dt   int,
-sls_sales    int,
-sls_quantity int,
-sls_price    int
-);
+Warning:
+    Drops and recreates the bronze tables, so their data is lost.
+===============================================================================
+*/
 
-create table bronze.erp_cust_AZ12(
-CID   nvarchar(50),
-BDATE date,
-GEN   nvarchar(50)
-);
+USE datawarehouse;
+GO
 
-create table bronze.erp_loc_A101(
-CID   nvarchar(50),
-CNTRY nvarchar(50)
+IF OBJECT_ID('bronze.crm_cust_info', 'U') IS NOT NULL
+    DROP TABLE bronze.crm_cust_info;
+GO
+CREATE TABLE bronze.crm_cust_info (
+    cst_id             INT,
+    cst_key            NVARCHAR(50),
+    cst_firstname      NVARCHAR(50),
+    cst_lastname       NVARCHAR(50),
+    cst_marital_status NVARCHAR(50),
+    cst_gndr           NVARCHAR(50),
+    cst_create_date    DATE
 );
+GO
 
-create table bronze.erp_PX_CAT_G1V2(
-ID          nvarchar(50),
-CAT         nvarchar(50),
-SUBCAT      nvarchar(50),
-MAINTENANCE nvarchar(50)
+IF OBJECT_ID('bronze.crm_prd_info', 'U') IS NOT NULL
+    DROP TABLE bronze.crm_prd_info;
+GO
+CREATE TABLE bronze.crm_prd_info (
+    prd_id       INT,
+    prd_key      NVARCHAR(50),
+    prd_nm       NVARCHAR(50),
+    prd_cost     INT,
+    prd_line     NVARCHAR(50),
+    prd_start_dt DATE,
+    prd_end_dt   DATE
 );
+GO
+
+IF OBJECT_ID('bronze.crm_sales_details', 'U') IS NOT NULL
+    DROP TABLE bronze.crm_sales_details;
+GO
+CREATE TABLE bronze.crm_sales_details (
+    sls_ord_num  NVARCHAR(50),
+    sls_prd_key  NVARCHAR(50),
+    sls_cust_id  INT,
+    sls_order_dt INT,
+    sls_ship_dt  INT,
+    sls_due_dt   INT,
+    sls_sales    INT,
+    sls_quantity INT,
+    sls_price    INT
+);
+GO
+
+IF OBJECT_ID('bronze.erp_cust_AZ12', 'U') IS NOT NULL
+    DROP TABLE bronze.erp_cust_AZ12;
+GO
+CREATE TABLE bronze.erp_cust_AZ12 (
+    CID   NVARCHAR(50),
+    BDATE DATE,
+    GEN   NVARCHAR(50)
+);
+GO
+
+IF OBJECT_ID('bronze.erp_loc_A101', 'U') IS NOT NULL
+    DROP TABLE bronze.erp_loc_A101;
+GO
+CREATE TABLE bronze.erp_loc_A101 (
+    CID   NVARCHAR(50),
+    CNTRY NVARCHAR(50)
+);
+GO
+
+IF OBJECT_ID('bronze.erp_PX_CAT_G1V2', 'U') IS NOT NULL
+    DROP TABLE bronze.erp_PX_CAT_G1V2;
+GO
+CREATE TABLE bronze.erp_PX_CAT_G1V2 (
+    ID          NVARCHAR(50),
+    CAT         NVARCHAR(50),
+    SUBCAT      NVARCHAR(50),
+    MAINTENANCE NVARCHAR(50)
+);
+GO
