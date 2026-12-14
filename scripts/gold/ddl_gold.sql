@@ -90,3 +90,4 @@ LEFT JOIN gold.dim_products AS pr
 LEFT JOIN gold.dim_customers AS cu
     ON sd.sls_cust_id = cu.customer_id;
 GO
+
